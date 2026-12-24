@@ -10,3 +10,5 @@ data/
 *.bat
 logs/
 logs.txt
+# rejected rows hold personal records
+bad_rows*
