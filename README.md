@@ -109,9 +109,7 @@ Athlete Tracker & Coach is a full-stack fitness analytics platform that:
 </div>
 
 #### Outdoor Activities 
-<div align="center">
-  <img alt="outdoor_activities" src="img/screenshots/outdoor_activities.png">
-</div>
+Route map, heart rate and speed for each recorded walk or run. No screenshot, because it would show a real location.
 
 ### AI Coach
 <div align="center">

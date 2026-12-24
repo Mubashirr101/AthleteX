@@ -12,3 +12,5 @@ logs/
 logs.txt
 # rejected rows hold personal records
 bad_rows*
+binning_data.json
+outdoor_activities.png
