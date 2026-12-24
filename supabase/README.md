@@ -13,6 +13,16 @@ Run them in the Supabase SQL editor, in order.
 | `01_heart_rate_collection.sql` | Creates the private `health` schema and the `ingest_health` function | Safe, keeps data and key |
 | `02_create_phone_key.sql` | Makes the phone's secret key and shows it once | Replaces the key, so the phone needs the new one |
 
+## Installing HC Webhook
+
+The Play Store version is paid. The developer publishes free beta builds of the same app on GitHub:
+
+1. On the phone, download `app-foss-release.apk` from the [latest release](https://github.com/mcnaveen/health-connect-webhook/releases/latest).
+2. Open it and allow the browser to install unknown apps. Turn that permission off again afterwards.
+3. If Samsung blocks the install, turn off Auto Blocker under Settings > Security and privacy, install, then turn it back on.
+
+This build does not update through the Play Store. Both builds have the same settings screens.
+
 ## Phone settings (HC Webhook)
 
 | Setting | Value |
