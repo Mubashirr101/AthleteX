@@ -261,7 +261,6 @@ def show_coach(df_stress,df_hr,df_spo2,df_steps,df_calorie,df_exercise,df_exerci
         cleaned_dfs = clean_raw_df(dataframes)
         context_data = fetch_dfs(cleaned_dfs, prompt, tables, phrase_date_pair)
         jsoned_data = jsonify_dfs(context_data)
-        print(jsoned_data)
         return jsoned_data
 
     def chat_history_tostr(history, limit=5):
@@ -436,4 +435,3 @@ Explain any noticeable outliers or patterns using the context."""
                 print(f"[LLM ERROR] {e}")
         st.write("")
 
-    print(st.session_state.messages)

@@ -6,6 +6,8 @@ from sqlalchemy import create_engine, text
 from supabase import create_client
 from streamlit_navigation_bar import st_navbar
 import pages as pg
+from access import is_unlocked, show_access_bar
+from sample_data import SampleData
 from datetime import timedelta
 import time
 
@@ -134,10 +136,16 @@ METRICS_CONFIG = {
 # -------------------- Warmup --------------------#
 @st.cache_resource
 def warmup():
-    """Load all metrics into session and Supabase client safely."""
-    supabase_client = get_supabase_client()
+    """Load the real data. The cache is shared by all visitors, so call this only when unlocked."""
     engine = get_engine()
-    
+    return get_supabase_client(), build_dataframes(lambda table, columns: querySupabase(engine, table, columns))
+
+@st.cache_data(max_entries=1)
+def load_sample_dataframes(today):
+    return build_dataframes(SampleData(today).table)
+
+def build_dataframes(fetch_table):
+    """Fetch every metric with fetch_table(table, columns) and prepare it for the pages."""
     dataframes = {}
     steps_time_offset = None  # Store steps time offset for calorie
     
@@ -151,7 +159,7 @@ def warmup():
     
     for metric, cfg in METRICS_CONFIG.items():
         # Query columns
-        df = querySupabase(engine, cfg["table"], cfg["columns"])
+        df = fetch_table(cfg["table"], cfg["columns"])
         
         # Add jsonPath column if template exists
         if metric == 'exercise':
@@ -219,18 +227,26 @@ def warmup():
 
         dataframes[metric] = df
     
-    return supabase_client, dataframes
+    return dataframes
 
 
 # -------------------- App --------------------#
 class App:
     def __init__(self):
+        st.set_page_config(layout='wide', page_title='Athlete Tracker', initial_sidebar_state='collapsed')
+        self.unlocked = is_unlocked()
+        self.session_defaults = {}
         with st.spinner("Loading Cache...."):
-            self.supabase_client, self.dataframes = warmup()
+            if self.unlocked:
+                self.supabase_client, self.dataframes = warmup()
+            else:
+                today = datetime.date.today()
+                self.supabase_client = SampleData(today)
+                self.dataframes = load_sample_dataframes(today)
+                self.session_defaults = self.supabase_client.session_defaults()
         self.run()
         
     def run(self):
-        st.set_page_config(layout='wide', page_title='Athlete Tracker', initial_sidebar_state='collapsed')
         # Inject CSS
         st.markdown(
             """
@@ -262,6 +278,22 @@ class App:
             nav {
                 margin-bottom: 0px !important;
             }
+            /* Keep the sample/real data label in view while scrolling */
+            div:has(> .st-key-access_bar) {
+                position: sticky;
+                top: 0;
+                z-index: 100;
+            }
+            .st-key-access_bar {
+                flex-wrap: nowrap;
+                gap: 0.5rem !important;
+                padding: 0.4rem 0.75rem;
+                margin-bottom: 0.5rem;
+                border-radius: 0.5rem;
+                background-color: #fff3cd;
+            }
+            .st-key-access_bar p { color: #4d3800; }
+            .st-key-access_bar button p { color: inherit; }
             </style>
             """,
             unsafe_allow_html=True
@@ -308,6 +340,13 @@ class App:
         options = {'show_menu': False, 'show_sidebar': False, 'use_padding': False}
         
         page = st_navbar(pages, logo_path=logo_path, styles=styles, options=options)
+
+        show_access_bar(self.unlocked)
+
+        # Streamlit forgets a page's widgets when you leave it, so set their defaults on arrival
+        if st.session_state.get("current_page") != page:
+            st.session_state["current_page"] = page
+            st.session_state.update(self.session_defaults)
 
         functions = {
             'Home': lambda: pg.show_home(
